@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
+      fail-fast: false
       matrix:
         api-level: [34, 30]
     # GitHub-hosted Linux runners have no KVM, so the emulator refuses to
@@ -70,22 +71,27 @@ jobs:
           cores: 4
           emulator-boot-timeout: 1200
           script: |
+            adb logcat -c
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n com.shelleywrites.readerroom/.MainActivity
-            sleep 20
-            echo "=== process running? ==="
-            adb shell pidof com.shelleywrites.readerroom || echo "PROCESS NOT RUNNING"
-            echo "=== current focus ==="
-            adb shell dumpsys window windows | grep -i "mCurrentFocus\|mFocusedApp" | head -5
-            echo "=== top activity ==="
-            adb shell dumpsys activity activities | grep -i "topResumedActivity\|ResumedActivity" | head -5
-            adb shell screencap -p /sdcard/shot-20s.png
-            sleep 20
-            adb shell screencap -p /sdcard/shot-40s.png
-            echo "=== logcat crash lines ==="
-            adb logcat -d | grep -iE "FATAL EXCEPTION|AndroidRuntime|chromium|Capacitor|readerroom|WebView" | tail -80
-            adb pull /sdcard/shot-20s.png shot-20s-api${{ matrix.api-level }}.png
-            adb pull /sdcard/shot-40s.png shot-40s-api${{ matrix.api-level }}.png
+            adb shell am start -W -n com.shelleywrites.readerroom/.MainActivity || echo "AM START REPORTED FAILURE"
+            echo "=== pidof at +5s ==="
+            sleep 5
+            adb shell pidof com.shelleywrites.readerroom || echo NOT_RUNNING_YET
+            echo "=== pidof at +20s ==="
+            sleep 15
+            adb shell pidof com.shelleywrites.readerroom || echo NOT_RUNNING_YET
+            echo "=== crash buffer (first capture) ==="
+            adb logcat -d -b crash > crash-api${{ matrix.api-level }}.txt || true
+            adb logcat -d | grep -iE "FATAL EXCEPTION|AndroidRuntime|chromium|Capacitor|readerroom|WebView" | tail -60 > crash-lines-api${{ matrix.api-level }}.txt || true
+            cat crash-lines-api${{ matrix.api-level }}.txt
+            echo "=== resumed activity ==="
+            adb shell dumpsys activity activities | grep -iE "mResumedActivity|ResumedActivity" | head -5
+            echo "=== pidof at +80s ==="
+            sleep 60
+            adb shell pidof com.shelleywrites.readerroom || echo NOT_RUNNING_AT_80S
+            echo "=== screenshot ==="
+            timeout 300 adb exec-out screencap -p > shot-api${{ matrix.api-level }}.png || echo "SCREENSHOT TIMED OUT"
+            ls -la shot-api${{ matrix.api-level }}.png crash-api${{ matrix.api-level }}.txt crash-lines-api${{ matrix.api-level }}.txt
             adb logcat -d > logcat-api${{ matrix.api-level }}.txt
 
       - name: Save screenshots and logcat
@@ -94,5 +100,7 @@ jobs:
         with:
           name: emulator-evidence-api${{ matrix.api-level }}
           path: |
-            shot-*-api${{ matrix.api-level }}.png
+            shot-api${{ matrix.api-level }}.png
+            crash-api${{ matrix.api-level }}.txt
+            crash-lines-api${{ matrix.api-level }}.txt
             logcat-api${{ matrix.api-level }}.txt
