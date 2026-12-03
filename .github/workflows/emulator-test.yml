@@ -14,9 +14,16 @@ permissions:
 jobs:
   emulator-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       matrix:
         api-level: [34, 30]
+    # GitHub-hosted Linux runners have no KVM, so the emulator refuses to
+    # start without this: "Software CPU emulation (-accel off) is not
+    # supported... set ANDROID_I_WANT_MY_TCG=yes to force TCG software
+    # emulation". TCG boot is slow, so the boot timeout is raised too.
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
@@ -60,7 +67,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          emulator-boot-timeout: 600
+          cores: 4
+          emulator-boot-timeout: 1200
           script: |
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -n com.shelleywrites.readerroom/.MainActivity
