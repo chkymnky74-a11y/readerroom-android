@@ -1,0 +1,9 @@
+{
+	"appId": "com.shelleywrites.readerroom",
+	"appName": "Spiritual Reading Room",
+	"webDir": "www",
+	"server": {
+		"url": "https://spiritual-reading-room-gdy9zm.v2.appdeploy.ai/",
+		"cleartext": false
+	}
+}
