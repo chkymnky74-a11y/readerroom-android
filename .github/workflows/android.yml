@@ -1,0 +1,89 @@
+# Spiritual Reading Room Android — free cloud build (GitHub Actions)
+#
+# Builds the Spiritual Reading Room Android app in the cloud because
+# Gradle cannot run in the local VM (no Java/Android SDK there).
+# Package: com.shelleywrites.readerroom, version 1.1, versionCode 10001.
+#
+# The app is a Capacitor wrapper around the live AppDeploy web app
+# (https://spiritual-reading-room-gdy9zm.v2.appdeploy.ai/). Its accounts
+# and readings live on AppDeploy's hosted backend, so the wrapper loads
+# the live URL instead of bundling local web files.
+#
+# The release AAB built here is UNSIGNED on purpose. Play App Signing is
+# enabled and an upload key IS already registered for this app, but the
+# upload key file is not in the workspace. Signing with a different key
+# would be rejected by Play. The upload-key reset (new keystore +
+# certificate PEM for Play support) is a separate, prepared step.
+# Nothing here spends money or submits anything to Play Console.
+
+name: Build Spiritual Reading Room Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+
+      - name: Install the Android packages we need
+        run: |
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Install the app's Node packages
+        run: npm ci
+
+      - name: Sync the web app into the Android project
+        run: npx cap sync android
+
+      - name: Make the Gradle wrapper executable
+        run: chmod +x android/gradlew
+
+      - name: Build the debug APK
+        run: ./gradlew assembleDebug --no-daemon --max-workers=1
+        working-directory: android
+
+      - name: Build the unsigned release AAB
+        run: ./gradlew bundleRelease --no-daemon --max-workers=1
+        working-directory: android
+
+      - name: Check what was built
+        run: |
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android/app/build/outputs/bundle/release/app-release.aab
+          AAPT="$ANDROID_SDK_ROOT/build-tools/37.0.0/aapt2"
+          "$AAPT" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package:|targetSdkVersion|application-label"
+
+      - name: Save the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: readerroom-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Save the unsigned release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: readerroom-release-aab-unsigned
+          path: android/app/build/outputs/bundle/release/app-release.aab
