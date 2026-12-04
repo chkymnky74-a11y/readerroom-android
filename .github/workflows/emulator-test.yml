@@ -83,9 +83,7 @@ jobs:
             # verifier for this test install.
             adb shell settings put global package_verifier_enable 0 || true
             adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/rr-debug.apk
-            for i in 1 2 3; do
-              adb shell pm install -r /data/local/tmp/rr-debug.apk && break || { echo "install attempt $i failed, retrying"; sleep 30; }
-            done
+            adb shell pm install -r /data/local/tmp/rr-debug.apk || { sleep 30; adb shell pm install -r /data/local/tmp/rr-debug.apk; } || echo "INSTALL FAILED TWICE"
             adb shell pm list packages com.shelleywrites.readerroom
             adb shell am start -W -n com.shelleywrites.readerroom/.MainActivity || echo "AM START REPORTED FAILURE"
             echo "=== splash check: screenshot at +5s ==="
