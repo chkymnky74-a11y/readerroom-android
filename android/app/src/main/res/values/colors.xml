@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spiritual Reading Room palette: deep night, gold accent, pale text. -->
+    <color name="night">#100d1d</color>
+    <color name="panel">#1a1427</color>
+    <color name="gold">#d7b878</color>
+    <color name="paleText">#f4efff</color>
+    <color name="colorPrimary">#d7b878</color>
+    <color name="colorPrimaryDark">#100d1d</color>
+    <color name="colorAccent">#d7b878</color>
+</resources>
