@@ -79,8 +79,15 @@ jobs:
             adb logcat -c
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -W -n com.shelleywrites.readerroom/.MainActivity || echo "AM START REPORTED FAILURE"
+            echo "=== splash check: screenshot at +5s ==="
+            sleep 5
+            adb shell pidof com.shelleywrites.readerroom || echo NOT_RUNNING_AT_5S
+            timeout 300 adb exec-out screencap -p > shot-splash-api${{ matrix.api-level }}.png || echo "SPLASH SCREENSHOT TIMED OUT"
+            echo "=== screenshot at +15s ==="
+            sleep 10
+            timeout 300 adb exec-out screencap -p > shot-15s-api${{ matrix.api-level }}.png || echo "15S SCREENSHOT TIMED OUT"
             echo "=== pidof at +20s ==="
-            sleep 20
+            sleep 5
             adb shell pidof com.shelleywrites.readerroom || echo NOT_RUNNING_YET
             echo "=== wait 100s, screenshot #1 (~2 min after launch) ==="
             sleep 100
