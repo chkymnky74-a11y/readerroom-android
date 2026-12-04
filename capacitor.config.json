@@ -1,9 +1,1 @@
-{
-  "appId": "com.shelleywrites.readerroom",
-  "appName": "Spiritual Reading Room",
-  "webDir": "www",
-  "server": {
-    "url": "https://spiritual-reading-room-gdy9zm.v2.appdeploy.ai/",
-    "cleartext": false
-  }
-}
+{"appId":"com.shelleywrites.readerroom","appName":"Spiritual Reading Room","backgroundColor":"#100d1d","plugins":{"SplashScreen":{"androidSplashResourceName":"splash","backgroundColor":"#100d1d","launchAutoHide":true,"launchShowDuration":6000,"showSpinner":false}},"server":{"cleartext":false,"url":"https://spiritual-reading-room-gdy9zm.v2.appdeploy.ai/"},"webDir":"www"}
