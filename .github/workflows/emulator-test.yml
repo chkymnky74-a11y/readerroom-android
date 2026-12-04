@@ -77,7 +77,16 @@ jobs:
             echo "=== live site reachable from this runner? ==="
             curl -s -o /dev/null -w "%{http_code} %{size_download} bytes\n" https://spiritual-reading-room-gdy9zm.v2.appdeploy.ai/ || echo "CURL FAILED"
             adb logcat -c
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            # The APK is ~17 MB now (splash art); streamed install verification
+            # times out on the slow TCG emulator, so push the file first and
+            # install it on-device, with retries, and turn off the package
+            # verifier for this test install.
+            adb shell settings put global package_verifier_enable 0 || true
+            adb push android/app/build/outputs/apk/debug/app-debug.apk /data/local/tmp/rr-debug.apk
+            for i in 1 2 3; do
+              adb shell pm install -r /data/local/tmp/rr-debug.apk && break || { echo "install attempt $i failed, retrying"; sleep 30; }
+            done
+            adb shell pm list packages com.shelleywrites.readerroom
             adb shell am start -W -n com.shelleywrites.readerroom/.MainActivity || echo "AM START REPORTED FAILURE"
             echo "=== splash check: screenshot at +5s ==="
             sleep 5
